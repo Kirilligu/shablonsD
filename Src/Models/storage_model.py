@@ -1,7 +1,7 @@
 from Src.Core.entity_model import entity_model
 from Src.Core.validator import validator
 from Src.Dtos.storage_dto import storage_dto
-
+import uuid
 
 """
 Модель склада
@@ -26,13 +26,15 @@ class storage_model(entity_model):
     Фабричный метод из Dto
     """
     @staticmethod
-    def from_dto(dto:storage_dto, cache:dict):
-        validator.validate(dto, storage_dto)
-        validator.validate(cache, dict)
+    def from_dto(dto: storage_dto, cache: dict):
         item = storage_model()
         item.name = dto.name
-        item.address = dto.address
-        item.unique_code = dto.id
+        if hasattr(dto, "address"):
+            item.address = dto.address
+        if hasattr(dto, "id") and dto.id:
+            item.unique_code = dto.id
+        else:
+            item.unique_code = str(uuid.uuid4())
         return item
     
 
