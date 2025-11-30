@@ -1,7 +1,7 @@
 from Src.Core.entity_model import entity_model
 from Src.Core.validator import validator, argument_exception
 from Src.Dtos.range_dto import range_dto
-
+import uuid
 """
 Модель единицы измерения
 """
@@ -72,11 +72,19 @@ class range_model(entity_model):
     Фабричный метод из Dto
     """
     @staticmethod
-    def from_dto(dto:range_dto, cache:dict):
+    def from_dto(dto: range_dto, cache: dict):
         validator.validate(dto, range_dto)
         validator.validate(cache, dict)
-        base  = cache[ dto.base_id ] if dto.base_id in cache else None
-        item = range_model.create(dto.name, dto.value, base)
+        base = cache.get(dto.base_id) if dto.base_id else None
+        item = range_model()
+        item.name = dto.name
+        item.value = dto.value
+        item.base = base
+        if hasattr(dto, "id") and dto.id:
+            item.unique_code = dto.id
+        else:
+            item.unique_code = str(uuid.uuid4())
+
         return item
     
 

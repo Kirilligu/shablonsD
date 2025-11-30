@@ -3,7 +3,8 @@ from Src.Models.group_model import group_model
 from Src.Models.range_model import range_model
 from Src.Core.validator import validator
 from Src.Dtos.nomenclature_dto import nomenclature_dto
-
+import uuid
+from Src.Core.validator import validator, operation_exception
 """
 Модель номенклатуры
 """
@@ -53,12 +54,18 @@ class nomenclature_model(entity_model):
     Фабричный метод из Dto
     """
     @staticmethod
-    def from_dto(dto:nomenclature_dto, cache:dict):
-        validator.validate(dto, nomenclature_dto)
-        validator.validate(cache, dict)
-        range =  cache[ dto.range_id ] if dto.range_id in cache else None
-        category =  cache[ dto.category_id] if dto.category_id in cache else None
-        item  = nomenclature_model.create(dto.name, category, range)
+    def from_dto(dto: nomenclature_dto, cache: dict):
+        group = cache.get(dto.category_id)
+        range_obj = cache.get(dto.range_id)
+        if not group:
+            raise operation_exception("Группа не найдена по category_id")
+        if not range_obj:
+            raise operation_exception("Единица измерения не найдена по range_id")
+        item = nomenclature_model.create(dto.name.strip(), group, range_obj)
+        if getattr(dto, "id", None):
+            item.unique_code = dto.id
+        else:
+            item.unique_code = str(uuid.uuid4())
         return item
     
     """

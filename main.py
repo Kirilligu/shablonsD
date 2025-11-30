@@ -1,9 +1,10 @@
 import connexion
-from flask import request, Response
+from flask import jsonify, request, Response
 from Src.start_service import start_service
 from Src.Logics.prototype_report import PrototypeReport
 from Src.Dtos.filter_dto import filter_dto, FilterOperator
-
+from Src.Logics.reference_service import reference_service
+from Src.reposity import reposity
 app = connexion.FlaskApp(__name__)
 service = start_service()
 
@@ -76,6 +77,55 @@ def filtered_report():
     osv = service.create_osv_with_filters(filters)
     csv_lines = [f"{item.nomenclature.name}: {item.start_num} -> {item.end_num}" for item in osv.osv_items]
     return Response("\n".join(csv_lines), status=200, content_type="text/plain;charset=utf-8")
+
+ref_service = reference_service(service)
+valid_refs = ["nomenclature", "range", "group", "storage"]
+@app.route("/api/<ref_type>/<id>", methods=["GET"])
+def api_get_ref(ref_type, id):
+    if ref_type not in valid_refs:
+        return Response("Неверный тип справочника", status=400)
+    try:
+        result = ref_service.get_by_id(ref_type, id)
+        return jsonify(result.__dict__)
+    except Exception as e:
+        return Response(str(e), status=404)
+
+@app.route("/api/<ref_type>", methods=["PUT"])
+def api_add_ref(ref_type):
+    if ref_type not in valid_refs:
+        return Response("Неверный тип", status=400)
+    data = request.get_json()
+    if not data:
+        return Response("Нет данных", status=400)
+    try:
+        result = ref_service.add(ref_type, data)
+        return jsonify(result.__dict__), 201
+    except Exception as e:
+        return Response(str(e), status=400)
+
+@app.route("/api/<ref_type>/<id>", methods=["DELETE"])
+def api_delete_ref(ref_type, id):
+    if ref_type not in valid_refs:
+        return Response("Неверный тип", status=400)
+    try:
+        result = ref_service.delete(ref_type, id)
+        return jsonify(result), 200
+    except Exception as e:
+        return Response(str(e), status=409) #нельзя удалить
+
+@app.route("/api/<ref_type>/<id>", methods=["PATCH"])
+def api_update_ref_by_id(ref_type, id):
+    if ref_type not in valid_refs:
+        return Response("Неверный тип", status=400)
+    data = request.get_json()
+    if not data:
+        return Response("Нет данных", status=400)
+    try:
+        data["id"] = id
+        result = ref_service.update(ref_type, data)
+        return jsonify(result.__dict__), 200
+    except Exception as e:
+        return Response(str(e), status=400)
 
 if __name__ == '__main__':
     app.run(host="0.0.0.0", port=8080)
